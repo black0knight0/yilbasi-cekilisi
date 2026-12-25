@@ -2,14 +2,36 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#19585c,transparent 68%),#071e30;color:#fff8e5;text-align:center;font:16px system-ui;min-height:100svh;display:grid;place-items:center}body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff8 1px,transparent 2px) 0 0/93px 101px,radial-gradient(circle,#fff4 1px,transparent 2px) 24px 8px/63px 72px;z-index:-1}
 main{width:min(94vw,610px);padding:25px 0}small{letter-spacing:4px;color:#ffda91;font-weight:bold}h1{font: bold clamp(31px,7vw,50px) Georgia;margin:10px 0}p{color:#cce5e2;line-height:1.5;margin:10px auto 21px}section{background:#fff8e9;color:#103c3e;border-radius:24px;padding:clamp(14px,4vw,28px);box-shadow:0 16px 60px #00131e77}header{display:flex;justify-content:space-between;font-weight:bold}progress{width:100%;height:10px;accent-color:#b63143;margin:13px 0 18px}article{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}button{font:inherit;font-weight:650;border:0;border-radius:13px;background:#b52c40;color:white;padding:15px;cursor:pointer}article button{background:#fffdf7;color:#144447;border:1px solid #dfd8bf;font-size:clamp(13px,3vw,16px);padding:9px 2px;min-height:65px}article button:before{content:'✦';display:block;color:#bd3448;margin-bottom:4px}button:enabled:hover{background:#17605d;color:white}button:disabled{background:#e2ebe2;color:#52746d;cursor:default}button:disabled:before{content:'✓';color:inherit}footer button,.back{background:none;font-size:14px;text-decoration:underline;color:#ccdfdb}.back{color:#275957}dialog{border:none;border-radius:25px;width:min(90vw,400px);padding:32px 20px;color:#143e42;background:#fff9eb}dialog::backdrop{background:#001420e8}dialog p{color:#386063}h2{font: bold 32px Georgia;margin:15px 0}dialog button{width:100%}svg{width:120px;display:block;margin:auto}strong{display:block;color:#aa2539;font:bold 35px Georgia;margin:22px 0;animation:pop .45s ease-out}@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.7)}}@media(prefers-reduced-motion:reduce){strong{animation:none}}
+
+main{max-width:475px;padding:55px 0 18px}section{box-shadow:0 0 0 4px #c49e54,0 0 0 9px #104443,0 22px 55px #03131e99;margin:12px}
+label{font:bold 30px Georgia;display:block;margin:5px 0 18px}
+select,#go{width:100%;font-size:18px;padding:15px;border-radius:14px}
+select{color:#154741;background:white;border:1px solid #caba97;margin-bottom:12px}
+#go{margin-bottom:25px;box-shadow:0 4px #8b2332}#go:disabled{box-shadow:none;color:#45625c}
+header{font-size:14px}progress{margin-bottom:4px}
+nav{position:fixed;inset:0 0 auto;height:35px;display:flex;justify-content:space-around;pointer-events:none;z-index:-1}
+nav i{width:11px;height:18px;border-radius:65%;background:currentColor;box-shadow:0 0 17px currentColor;color:#ffcc69;border-top:5px solid #153b34;animation:glow 2s alternate infinite}
+nav i:nth-child(3n){color:#ff646d;animation-delay:-1s}nav i:nth-child(even){margin-top:12px;color:#94edd1}
+nav i:before{content:"";display:block;width:2px;background:#0c282a;height:20px;transform:translate(4px,-24px)}
+@keyframes glow{to{opacity:.65}}@keyframes fall{to{transform:translate(25px,115vh) rotate(280deg)}}
+.flake{position:fixed;top:-40px;pointer-events:none;z-index:-2;color:#ffffffe0;animation:fall linear infinite}
+dialog{border:4px solid #dbb570}dialog::before{content:'✦   ❄   ✦';color:#af7924;font-size:24px}
+@media(prefers-reduced-motion:reduce){.flake,nav i{animation:none}}
 </style>
-<main><small>✦ 2027 ✦</small>
+<nav aria-hidden="true"></nav><main><small>✦ 2027 ✦</small>
 <svg viewBox="0 0 160 125" aria-hidden="true"><path fill="none" stroke="#ffcf76" stroke-width="8" d="M80 49Q26 47 48 20Q64 8 80 49Q102 3 116 23Q131 45 80 49"/><rect x="29" y="56" width="102" height="62" rx="7" fill="#bd2b41"/><rect x="21" y="44" width="118" height="24" rx="5" fill="#ef5360"/><path fill="#ffdb8a" d="M69 44h22v74H69zM13 9l3 10 9 3-9 3-3 10-3-10-9-3 9-3zm131 14 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>
 <h1>Yılbaşı Çekilişi</h1><p id="hint">Kendi adını seç, hediyeyi kime alacağını öğren.<br>Sonucu gizleyip telefonu sıradakine ver.</p>
-<section><header><span>Hediye kartları</span><span id="count"></span></header><progress max="12" value="0"></progress><article></article></section>
+<section><label for="who">Adın ne?</label><select id="who"></select><button disabled id="go">Başlat</button><header><span>Hediye kartları</span><span id="count"></span></header><progress max="12" value="0"></progress></section>
 <footer><p id="warning" hidden>Tarayıcı kaydetmeye izin vermedi. Sayfayı kapatma.</p><button id="reset">Yeni çekiliş</button></footer></main>
 <dialog></dialog>
 <script>
+document.querySelector('nav').innerHTML='<i></i>'.repeat(Math.max(9,Math.floor(innerWidth/40)))
+for(let i=0;i<33;i++){
+ const snow=document.createElement('span')
+ snow.className='flake';snow.textContent=i%4?'•':'❄';snow.setAttribute('aria-hidden','true')
+ snow.style.cssText='left:'+Math.random()*95+'%;animation-duration:'+(7+Math.random()*12)+'s;animation-delay:-'+Math.random()*20+'s;font-size:'+(9+Math.random()*13)+'px'
+ document.body.append(snow)
+}
 let raw=''
 try{raw=decodeURIComponent(location.hash.slice(1))||localStorage.getItem('gift-list')||''}catch{}
 const names=raw.split(/[,|\n]/).map(x=>x.trim()).filter(Boolean)
@@ -47,26 +69,25 @@ function render(){
  $('progress').value=n
  $('#count').textContent=n+' / '+names.length
  $('#hint').textContent=n===names.length?'Herkes kartını açtı. Mutlu yıllar!':'Kendi adını seç. Sonucu gizleyip telefonu sıradakine ver.'
- $('article').replaceChildren(...names.map((name,i)=>{
- const b=document.createElement('button')
- b.textContent=name;b.disabled=game.done.includes(i)
- b.onclick=()=>openCard(i)
- return b
- }))
+ const choose=$('#who'),go=$('#go')
+ choose.replaceChildren(new Option('İsmini seç',''))
+ names.forEach((name,i)=>{if(!game.done.includes(i))choose.add(new Option(name,i))})
+ go.disabled=true
+ choose.onchange=()=>go.disabled=choose.value===''
+ go.onclick=()=>{if(choose.value!==''&&!game.done.includes(+choose.value))openCard(+choose.value)}
+ const finished=n===names.length
+ choose.hidden=go.hidden=finished
+ $('label').textContent=finished?'Mutlu yıllar!':'Adın ne?'
+ $('#hint').textContent=finished?'Herkes hediyesini kime alacağını öğrendi.':'Ekranı sadece sen görürken çekilişi başlat.'
 }
 function openCard(i){
- box.innerHTML='<h2></h2><p>Bu senin kartın mı? Ekranı yalnızca sen görürken aç.</p><button>Kartımı aç</button><button class="back">Geri dön</button>'
- box.querySelector('h2').textContent=names[i]
- box.querySelector('.back').onclick=()=>box.close()
- box.querySelector('button').onclick=()=>{
- box.innerHTML='<p>Hediye alacağın kişi</p><strong></strong><p>İsmi aklında tut. Kart kapanınca tekrar açılmaz.</p><button>Gizle ve bitir</button>'
+ box.innerHTML='<p>Hediye alacağın kişi</p><strong></strong><p>İsmi aklında tut. Sonucu gizleyince kartın kapanacak.</p><button>Gizle ve devam et</button>'
  box.querySelector('strong').textContent=names[game.a[i]]
  box.querySelector('button').onclick=()=>{game.done.push(i);box.close();render()}
- }
  box.showModal()
 }
 box.oncancel=e=>{if(box.querySelector('strong'))e.preventDefault()}
-box.onclose=()=>box.replaceChildren()
+box.onclose=()=>{if(!box.open)box.replaceChildren()}
 document.onvisibilitychange=()=>{if(document.hidden&&box.open)box.close()}
 $('#reset').onclick=()=>{if(confirm('Tüm eşleşmeler silinecek. Herkes yeniden kart çekecek. Devam edilsin mi?')){game=draw();render()}}
 window.onstorage=e=>{if(e.key===key&&e.newValue){box.close();game=JSON.parse(e.newValue);if(JSON.stringify(game)===localStorage.getItem(key))render()}}
