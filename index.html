@@ -17,12 +17,12 @@ nav i:before{content:"";display:block;width:2px;background:#0c282a;height:20px;t
 .flake{position:fixed;top:-40px;pointer-events:none;z-index:-2;color:#ffffffe0;animation:fall linear infinite}
 dialog{border:4px solid #dbb570}dialog::before{content:'✦   ❄   ✦';color:#af7924;font-size:24px}
 @media(prefers-reduced-motion:reduce){.flake,nav i{animation:none}}
-</style>
+[hidden]{display:none!important}button:disabled:before{content:none}</style>
 <nav aria-hidden="true"></nav><main><small>✦ 2027 ✦</small>
 <svg viewBox="0 0 160 125" aria-hidden="true"><path fill="none" stroke="#ffcf76" stroke-width="8" d="M80 49Q26 47 48 20Q64 8 80 49Q102 3 116 23Q131 45 80 49"/><rect x="29" y="56" width="102" height="62" rx="7" fill="#bd2b41"/><rect x="21" y="44" width="118" height="24" rx="5" fill="#ef5360"/><path fill="#ffdb8a" d="M69 44h22v74H69zM13 9l3 10 9 3-9 3-3 10-3-10-9-3 9-3zm131 14 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>
-<h1>Yılbaşı Çekilişi</h1><p id="hint">Kendi adını seç, hediyeyi kime alacağını öğren.<br>Sonucu gizleyip telefonu sıradakine ver.</p>
-<section><label for="who">Adın ne?</label><select id="who"></select><button disabled id="go">Başlat</button><header><span>Hediye kartları</span><span id="count"></span></header><progress max="12" value="0"></progress></section>
-<footer><p id="warning" hidden>Tarayıcı kaydetmeye izin vermedi. Sayfayı kapatma.</p><button id="reset">Yeni çekiliş</button></footer></main>
+<h1>Yılbaşı Çekilişi</h1><p id="hint">Liste açılıyor…</p>
+<section hidden><label for="who">Adın ne?</label><select id="who"></select><button disabled id="go">Başlat</button><header><span>Hediye kartları</span><span id="count"></span></header><progress max="13" value="0"></progress></section>
+<footer><button id="share" hidden>Çekiliş bağlantısını kopyala</button></footer></main>
 <dialog></dialog>
 <script>
 document.querySelector('nav').innerHTML='<i></i>'.repeat(Math.max(9,Math.floor(innerWidth/40)))
@@ -32,65 +32,66 @@ for(let i=0;i<33;i++){
  snow.style.cssText='left:'+Math.random()*95+'%;animation-duration:'+(7+Math.random()*12)+'s;animation-delay:-'+Math.random()*20+'s;font-size:'+(9+Math.random()*13)+'px'
  document.body.append(snow)
 }
-let raw=''
-try{raw=decodeURIComponent(location.hash.slice(1))||localStorage.getItem('gift-list')||''}catch{}
-const names=raw.split(/[,|\n]/).map(x=>x.trim()).filter(Boolean)
-if(names.length<2||new Set(names).size!==names.length){
-document.querySelector('section').innerHTML='<textarea style="width:100%;font:16px system-ui" rows="6" placeholder="Her satıra bir isim yaz"></textarea><button>Çekilişi başlat</button>'
-document.querySelector('#hint').textContent='En az iki farklı isim gir. Liste bu cihazda kalır.'
-document.querySelector('footer').hidden=true
-document.querySelector('button').onclick=()=>{
-const t=document.querySelector('textarea').value.split(/[,|\n]/).map(x=>x.trim()).filter(Boolean)
-if(t.length<2||new Set(t).size!==t.length)return alert('En az iki isim yaz ve tekrarları kaldır.')
-location.replace(location.pathname+'#'+encodeURIComponent(t.join('|')))
-location.reload()
-}
-}else{
-try{localStorage.setItem('gift-list',raw);history.replaceState(null,'',location.pathname)}catch{}
-document.querySelector('progress').max=names.length
-const $=s=>document.querySelector(s),box=$('dialog'),key='gift-2027'+JSON.stringify(names)
-function draw(){
- let a
- do{
- a=names.map((_,i)=>i)
- for(let i=a.length-1;i>0;i--){
- const j=Math.floor(Math.random()*(i+1))
- ;[a[i],a[j]]=[a[j],a[i]]
+const $=s=>document.querySelector(s),hint=$('#hint'),who=$('#who'),go=$('#go'),box=$('dialog')
+async function start(){
+ const key=location.hash.slice(1).trim()
+ if(!/^[a-f0-9]{32}$/.test(key))throw Error()
+ const bytes=Uint8Array.from(atob('phJLj6sG1ntO52w3OeQQDaXD4FCcKqIvVSDR0xg846toJ2Fgj2GM9B2X/ntkY6CHzwNBi9/puvDfOAOd4wqZC2L/37Z9NP1l4Je3UAQ9+q4OXfArqPU6Y11OUfow4mKGVFbKwia2LT5qTzG9qqthJef4C1Ixlhi2FXfCIVjP1YFPZNUYSVDYzOl4r4YMBw20yI5Ar1fN+hJ31QSTNrSOLBuM9qEzTzyENS1tKeMY5RfX/Cr2uOOSZcTQtFVHVori4rI3MkI='),c=>c.charCodeAt(0))
+ const secret=await crypto.subtle.importKey('raw',Uint8Array.from(key.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,['decrypt'])
+ const [r,names]=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},secret,bytes.slice(12))))
+ const share=$('#share')
+ share.hidden=false
+ share.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);share.textContent='Bağlantı kopyalandı'}catch{prompt('Tam bağlantıyı kopyala',location.href)}}
+ async function rpc(data){
+ const res=await fetch('https://atrsxteigdhlvsatdabp.supabase.co/rest/v1/rpc/gift',{method:'POST',headers:{apikey:'sb_publishable_--3xrDNiEe8GQNJvJqmcDQ_tA15hQdB','Content-Type':'application/json'},body:JSON.stringify({r,...data}),signal:AbortSignal.timeout?.(12000)})
+ if(!res.ok)throw Error()
+ return res.json()
  }
- }while(a.some((v,i)=>v===i))
- return {a,done:[]}
-}
-let game
-try{game=JSON.parse(localStorage.getItem(key))}catch{}
-game ||= draw()
-function render(){
- try{localStorage.setItem(key,JSON.stringify(game))}catch{$('#warning').hidden=false}
- const n=game.done.length
- $('progress').value=n
- $('#count').textContent=n+' / '+names.length
- $('#hint').textContent=n===names.length?'Herkes kartını açtı. Mutlu yıllar!':'Kendi adını seç. Sonucu gizleyip telefonu sıradakine ver.'
- const choose=$('#who'),go=$('#go')
- choose.replaceChildren(new Option('İsmini seç',''))
- names.forEach((name,i)=>{if(!game.done.includes(i))choose.add(new Option(name,i))})
- go.disabled=true
- choose.onchange=()=>go.disabled=choose.value===''
- go.onclick=()=>{if(choose.value!==''&&!game.done.includes(+choose.value))openCard(+choose.value)}
- const finished=n===names.length
- choose.hidden=go.hidden=finished
- $('label').textContent=finished?'Mutlu yıllar!':'Adın ne?'
- $('#hint').textContent=finished?'Herkes hediyesini kime alacağını öğrendi.':'Ekranı sadece sen görürken çekilişi başlat.'
-}
-function openCard(i){
- box.innerHTML='<p>Hediye alacağın kişi</p><strong></strong><p>İsmi aklında tut. Sonucu gizleyince kartın kapanacak.</p><button>Gizle ve devam et</button>'
- box.querySelector('strong').textContent=names[game.a[i]]
- box.querySelector('button').onclick=()=>{game.done.push(i);box.close();render()}
+ let busy=false,version=0,pending=null
+ $('section').hidden=false
+ who.onchange=()=>{go.disabled=!who.value}
+ async function refresh(){
+ if(busy||box.open||pending||document.hidden)return
+ const v=++version
+ try{
+ const list=await rpc({})||[]
+ if(v!==version)return
+ const old=who.value
+ if(who.dataset.last!==JSON.stringify(list)){
+ who.replaceChildren(new Option('İsmini seç',''),...list.map(i=>new Option(names[i],i)))
+ who.dataset.last=JSON.stringify(list)
+ who.value=old&&list.includes(+old)?old:''
+ }
+ go.disabled=!who.value
+ who.disabled=false
+ $('progress').value=13-list.length
+ $('#count').textContent=(13-list.length)+' / 13'
+ who.hidden=go.hidden=!list.length
+ $('label').textContent=list.length?'Adın ne?':'Mutlu yıllar!'
+ hint.textContent=list.length?'Kendi adını seç. Çekiliş yapanların adı listeden kalkar.':'Herkes çekilişini yaptı.'
+ }catch{if(v===version){hint.textContent='Bağlantı kurulamadı. Tekrar deneniyor…';go.disabled=true}}
+ }
+ go.onclick=async()=>{
+ if(busy||!who.value)return
+ const s=Number(who.value)
+ if(!pending&&!confirm(names[s]+' olarak çekilişe katılmak istiyor musun? Bu isim tüm telefonlarda kilitlenecek.'))return
+ busy=true;version++;who.disabled=go.disabled=true
+ pending=pending||{s,t:crypto.randomUUID()}
+ try{sessionStorage.setItem(r,JSON.stringify(pending))}catch{}
+ try{
+ const result=await rpc(pending)
+ box.innerHTML='<p></p><strong></strong><p>Sonucu gizledikten sonra bu isim tekrar çekiliş yapamaz.</p><button>Gizle ve devam et</button>'
+ box.querySelector('p').textContent=result===-1?'Bu isim başka bir cihazda çekiliş yaptı.':'Hediye alacağın kişi'
+ box.querySelector('strong').textContent=names[result]||''
+ box.querySelector('button').onclick=()=>box.close()
  box.showModal()
+ }catch{hint.textContent='Yanıt alınamadı. Aynı işlem için tekrar dene.';go.textContent='Tekrar dene';go.disabled=false}
+ finally{busy=false}
+ }
+ box.onclose=()=>{pending=null;try{sessionStorage.removeItem(r)}catch{}box.replaceChildren();go.textContent='Başlat';who.value='';refresh()}
+ try{pending=JSON.parse(sessionStorage.getItem(r))}catch{}
+ if(pending){who.replaceChildren(new Option(names[pending.s],pending.s));who.disabled=true;go.disabled=false;go.textContent='Sonucu göster';hint.textContent='Yarım kalan çekilişin var.'}
+ refresh();setInterval(refresh,6000);document.addEventListener('visibilitychange',refresh)
 }
-box.oncancel=e=>{if(box.querySelector('strong'))e.preventDefault()}
-box.onclose=()=>{if(!box.open)box.replaceChildren()}
-document.onvisibilitychange=()=>{if(document.hidden&&box.open)box.close()}
-$('#reset').onclick=()=>{if(confirm('Tüm eşleşmeler silinecek. Herkes yeniden kart çekecek. Devam edilsin mi?')){game=draw();render()}}
-window.onstorage=e=>{if(e.key===key&&e.newValue){box.close();game=JSON.parse(e.newValue);if(JSON.stringify(game)===localStorage.getItem(key))render()}}
-render()
-}
+start().catch(()=>hint.textContent='Listeye ulaşmak için gruba gönderilen yeni bağlantının tamamını aç. Adreste # ve sonrasındaki kod da olmalı.')
 </script></html>
